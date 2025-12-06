@@ -1,6 +1,9 @@
 header:
 	@echo "work with doses-drug-imc"
 
+venv:
+	python3 -m venv ~/.drug
+	source ~/.drug/bin/activate
 install:
 	pip install --upgrade pip &&\
 	pip install -r requirements.txt
@@ -36,8 +39,11 @@ run:
 	
 start:
 	docker start doses-drug-imc
+app:
+	fastapi dev
 
 exe:
 	docker exec -it doses-drug-imc sh
+
 right:
 	@echo "Hello, All right" 

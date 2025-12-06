@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="/static/output.css">
+    <title>Resultado</title>
+</head>
+
+<body class="bg-gray-100 p-10">
+    <div class="bg-white shadow p-6 rounded-md max-w-xl mx-auto">
+        <h1 class="text-2xl font-bold mb-4">Resultado del Cálculo</h1>
+
+        <p><strong>Peso:</strong> {{ peso }} kg</p>
+        <p><strong>Dosis:</strong> {{ dosis }} mg/kg</p>
+        <p><strong>Presentación:</strong> {{ pres_ml }} mg/ml</p>
+        <p><strong>Intervalo:</strong> {{ interval }} dosis/día</p>
+
+        <hr class="my-4">
+
+        <p class="text-3xl text-blue-600 font-bold">
+            Dosis calculada: {{ resultado }} ml
+        </p>
+
+        <a href="/dosis" class="mt-4 inline-block text-blue-600 underline">Volver</a>
+    </div>
+</body>
+</html>

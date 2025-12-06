@@ -1,15 +1,37 @@
 from fastapi import FastAPI
 import uvicorn
 from fastapi import HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from fastapi_tailwind import tailwind
+from contextlib import asynccontextmanager
+
+from fastapi.templating import Jinja2Templates
+from fastapi.responses import HTMLResponse
+from fastapi import Request
+
+
+templates = Jinja2Templates(directory="templates")
 
 app = FastAPI()
 
-
+static_files = StaticFiles(directory="static")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    process = tailwind.compile(static_files.directory + "/output.css")
+    
+    yield
+    
+    process.terminate()
+app = FastAPI(
+    lifespan = lifespan
+)
 @app.get("/")
-async def root():
-    """Home Page with GET HTTP Method"""
+def index():
+    return FileResponse("./templates/index.html")
 
-    return {"message": "Hello Alice"}
+app.mount("/static", static_files, name="static")
 
 
 @app.get("/calc_dosis/pesos/dosis/")
@@ -41,6 +63,26 @@ async def calcc_dosis(peso: float, dosis: float, pres_ml: float, interval: int):
             status_code=400, detail="Error en cálculo: división por cero"
         ) from exc
 
+@app.get("/dosis", response_class=HTMLResponse)
+async def index(request: Request, peso: float = None, dosis: float = None, pres_ml: float = None, interval: int = None):
+
+    resultado = None
+
+    # Solo calcular si todos los parámetros existen
+    if all([peso, dosis, pres_ml, interval]):
+        resultado = (peso * dosis / pres_ml) / interval
+
+    return templates.TemplateResponse(
+        "index.html",
+        {
+            "request": request,
+            "resultado": resultado,
+            "peso": peso,
+            "dosis": dosis,
+            "pres_ml": pres_ml,
+            "interval": interval,
+        }
+    )
 
 if __name__ == "__main__":
 
