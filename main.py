@@ -1,90 +1,107 @@
-from fastapi import FastAPI
-import uvicorn
-from fastapi import HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-
-from fastapi_tailwind import tailwind
-from contextlib import asynccontextmanager
-
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import HTMLResponse
-from fastapi import Request
-
-
-templates = Jinja2Templates(directory="templates")
+from pydantic import BaseModel
+from database import get_db
 
 app = FastAPI()
-
-static_files = StaticFiles(directory="static")
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    process = tailwind.compile(static_files.directory + "/output.css")
-    
-    yield
-    
-    process.terminate()
-app = FastAPI(
-    lifespan = lifespan
-)
-@app.get("/")
-def index():
-    return FileResponse("./templates/index.html")
-
-app.mount("/static", static_files, name="static")
+app.mount("/static", StaticFiles(directory="static"), name="static")
+templates = Jinja2Templates(directory="templates")
 
 
-@app.get("/calc_dosis/pesos/dosis/")
-async def calc_dosis(peso: float, dosis: float, pres_ml: float, interval: int):
-    """Esta es una funcion para calcular dosis pediatrica.
-    Espero que sea de mucha ayuda.
-    """
-
-    dosis_calc = (peso * dosis / pres_ml) / interval
-
-    return f"Dosis = {dosis_calc} ml Peso multiplicado por dosis en mg dividido de acuerdo a la presentación en mg/ml del medicamentos y calculado por número de dosis durante el día"
+# --- Modelo paciente ---
+class Patient(BaseModel):
+    name: str
+    age_years: float
+    weight: float
+    height: float
 
 
-@app.get("/calcc_dosis/pesos/dosis/")
-async def calcc_dosis(peso: float, dosis: float, pres_ml: float, interval: int):
-    """Esta es una funcion para calcular dosis pediatrica."""
+# --- WebSocket Manager ---
+class ConnectionManager:
+    def __init__(self):
+        self.connections: list[WebSocket] = []
 
-    if peso <= 0 or dosis <= 0 or pres_ml <= 0 or interval <= 0:
-        raise HTTPException(
-            status_code=400, detail="Todos los parámetros deben ser mayores a cero"
-        )
+    async def connect(self, ws: WebSocket):
+        await ws.accept()
+        self.connections.append(ws)
 
+    def disconnect(self, ws: WebSocket):
+        if ws in self.connections:
+            self.connections.remove(ws)
+
+    async def broadcast(self, msg: dict):
+        for ws in list(self.connections):
+            try:
+                await ws.send_json(msg)
+            except WebSocketDisconnect:
+                self.disconnect(ws)
+
+
+manager = ConnectionManager()
+
+
+# -------------------------
+#       ENDPOINTS
+# -------------------------
+
+
+@app.websocket("/ws")
+async def websocket(ws: WebSocket):
+    await manager.connect(ws)
     try:
-        dosis_calc = (peso * dosis / pres_ml) / interval
-        return {"dosis_calculada": dosis_calc}
-    except ZeroDivisionError as exc:
-        # Corregido: usando 'from exc' para preservar el traceback
-        raise HTTPException(
-            status_code=400, detail="Error en cálculo: división por cero"
-        ) from exc
+        while True:
+            await ws.receive_text()  # mantener conexión viva
+    except WebSocketDisconnect:
+        manager.disconnect(ws)
 
-@app.get("/dosis", response_class=HTMLResponse)
-async def index(request: Request, peso: float = None, dosis: float = None, pres_ml: float = None, interval: int = None):
 
-    resultado = None
+@app.post("/patient")
+async def save_patient(p: Patient):
 
-    # Solo calcular si todos los parámetros existen
-    if all([peso, dosis, pres_ml, interval]):
-        resultado = (peso * dosis / pres_ml) / interval
+    conn = get_db()
+    cur = conn.cursor()
 
-    return templates.TemplateResponse(
-        "index.html",
-        {
-            "request": request,
-            "resultado": resultado,
-            "peso": peso,
-            "dosis": dosis,
-            "pres_ml": pres_ml,
-            "interval": interval,
-        }
+    cur.execute(
+        """
+        INSERT INTO patients (name, age_years, weight, height)
+        VALUES (?, ?, ?, ?)
+    """,
+        (p.name, p.age_years, p.weight, p.height),
     )
 
-if __name__ == "__main__":
+    conn.commit()
 
-    print("Running!")
-    uvicorn.run(app, port=8000, host="0.0.0.0")
+    new_id = cur.lastrowid
+
+    row = cur.execute("SELECT * FROM patients WHERE id = ?", (new_id,)).fetchone()
+    conn.close()
+
+    record = dict(row)
+
+    # 📡 enviar nuevo paciente a todos los navegadores
+    await manager.broadcast({"event": "new_patient", "data": record})
+
+    return {"status": "ok"}
+
+
+@app.get("/percentiles")
+def get_percentiles():
+    conn = get_db()
+    rows = conn.execute("SELECT * FROM weight_percentiles").fetchall()
+    conn.close()
+    return JSONResponse([dict(r) for r in rows])
+
+
+@app.get("/patients")
+def get_patients():
+    conn = get_db()
+    rows = conn.execute("SELECT * FROM patients").fetchall()
+    conn.close()
+    return JSONResponse([dict(r) for r in rows])
+
+
+@app.get("/", response_class=HTMLResponse)
+def index(request: Request):
+    return templates.TemplateResponse("index.html", {"request": request})

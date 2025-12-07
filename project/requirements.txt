@@ -1,0 +1,10 @@
+fastapi[standard]
+uvicorn
+pydantic
+sqlite3
+scipy
+numpy
+python-multipart
+pylint
+requests 
+fastapi-tailwind 

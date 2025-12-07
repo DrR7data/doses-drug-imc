@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de BMI y Percentiles</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Panel izquierdo: Formulario -->
+        <div class="left-panel">
+            <h2>📊 Calculadora de BMI</h2>
+            
+            <div class="form-group">
+                <label for="patientName">Nombre del Paciente:</label>
+                <input type="text" id="patientName" placeholder="Ej: Juan Pérez">
+            </div>
+            
+            <div class="form-group">
+                <label for="age">Edad (años):</label>
+                <input type="number" id="age" step="0.1" min="0" max="20" placeholder="Ej: 5.5">
+            </div>
+            
+            <div class="form-group">
+                <label for="weight">Peso (kg):</label>
+                <input type="number" id="weight" step="0.1" min="0" placeholder="Ej: 20.5">
+            </div>
+            
+            <div class="form-group">
+                <label for="height">Altura (cm):</label>
+                <input type="number" id="height" step="0.1" min="0" placeholder="Ej: 110">
+            </div>
+            
+            <div class="form-group">
+                <label>Sexo:</label>
+                <div class="radio-group">
+                    <div class="radio-option">
+                        <input type="radio" id="sexMale" name="sex" value="1" checked>
+                        <label for="sexMale">♂ Masculino</label>
+                    </div>
+                    <div class="radio-option">
+                        <input type="radio" id="sexFemale" name="sex" value="2">
+                        <label for="sexFemale">♀ Femenino</label>
+                    </div>
+                </div>
+            </div>
+            
+            <button id="calculateBtn" class="btn btn-primary">
+                🧮 Calcular BMI
+            </button>
+            
+            <button id="registerBtn" class="btn btn-secondary">
+                💾 Registrar Paciente
+            </button>
+            
+            <!-- Resultados BMI -->
+            <div id="bmiResult" style="display: none;">
+                <div class="bmi-result">
+                    <h3>Resultado del BMI:</h3>
+                    <div id="bmiValue" class="bmi-value">--</div>
+                    <div id="bmiCategory" class="bmi-category"></div>
+                    <div id="percentileInfo"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Panel derecho: Gráficos y Tabla -->
+        <div class="right-panel">
+            <!-- Estadísticas -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>Total Pacientes</h3>
+                    <div id="totalPatients" class="value">0</div>
+                </div>
+                <div class="stat-card">
+                    <h3>BMI Promedio</h3>
+                    <div id="avgBMI" class="value">0.00</div>
+                </div>
+                <div class="stat-card">
+                    <h3>En P50</h3>
+                    <div id="inP50" class="value">--</div>
+                </div>
+            </div>
+            
+            <!-- Gráficos -->
+            <div class="charts-container">
+                <div class="chart-card">
+                    <h3>📈 Curva de Percentiles</h3>
+                    <div id="percentileChart" class="chart"></div>
+                </div>
+                
+                <div class="chart-card">
+                    <h3>🥗 Distribución por Categoría</h3>
+                    <div id="categoryChart" class="chart"></div>
+                </div>
+            </div>
+            
+            <!-- Tabla de pacientes -->
+            <div class="patients-table-container">
+                <h3>👥 Últimos Pacientes Registrados</h3>
+                <table id="patientsTable">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Edad</th>
+                            <th>Peso (kg)</th>
+                            <th>Altura (cm)</th>
+                            <th>BMI</th>
+                            <th>Categoría</th>
+                            <th>Percentil</th>
+                            <th>P50</th>
+                        </tr>
+                    </thead>
+                    <tbody id="patientsTableBody">
+                        <!-- Datos cargados por JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Scripts -->
+    <script src="/static/js/d3-charts.js"></script>
+    <script src="/static/js/app.js"></script>
+    
+    <!-- Gráfico de distribución por sexo (se muestra según necesidad) -->
+    <div style="display: none;">
+        <div id="sexChart" class="chart"></div>
+    </div>
+</body>
+</html>
