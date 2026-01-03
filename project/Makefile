@@ -52,6 +52,23 @@ prod: install lint test
 #####
 build:
 	docker build . -t doses-drug-imc 
+# 1. Build database
+build_db:
+	python3 database.py
+# 2 . Check that datatabase work well
+
+check-db:
+	python3 test_system.py
+# load porcentiles.
+load-fixed:
+	python3 load_percentiles_fixed.py
+load:
+	python3 load_percentiles.py
+test_s:
+	python3 test_system.py
+
+
+
 
 run:
 	#docker run -it -p 127.0.0.1:8000:8000 --name doses-drug-imc doses-drug-imc sh 

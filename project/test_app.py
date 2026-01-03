@@ -84,13 +84,13 @@ def test_calculate_bmi_endpoint_invalid():
     """Test para endpoint de cálculo con datos inválidos"""
     # Peso negativo
     payload = {
-        "weight": 20.5,
+        "weight": -20.5,
         "height": 110,
         "age_years": 5.5,
         "sex": 1
     }
     response = client.post("/api/calculate-bmi", json=payload)
-    assert response.status_code == 500  # Porque calculate_bmi lanza ValueError
+    assert response.status_code == 400  # Edit(500)Porque calculate_bmi lanza ValueError
     
     # Altura cero
     payload = {
@@ -100,7 +100,7 @@ def test_calculate_bmi_endpoint_invalid():
         "sex": 1
     }
     response = client.post("/api/calculate-bmi", json=payload)
-    assert response.status_code == 500
+    assert response.status_code == 400 #(edit 500)
     
     # Sexo inválido
     payload = {
@@ -110,7 +110,7 @@ def test_calculate_bmi_endpoint_invalid():
         "sex": 3  # Sexo inválido
     }
     response = client.post("/api/calculate-bmi", json=payload)
-    assert response.status_code == 200  # La función no valida sexo directamente
+    assert response.status_code == 400  # Edit(200)La función no valida sexo directamente
 
 
 def test_percentiles_endpoint():
